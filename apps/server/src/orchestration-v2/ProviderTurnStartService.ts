@@ -1,5 +1,8 @@
 import { WORKSPACE_MISSING_ERROR_CODE, missingWorkspaceMessage } from "@t3tools/contracts";
-import { isCodexRejectedHistory } from "../provider/CodexManagedErrors.ts";
+import {
+  classifyCodexManagedError,
+  isCodexRejectedAudioInput,
+} from "../provider/CodexManagedErrors.ts";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
@@ -311,6 +314,9 @@ const refusedBeforePrompt = (error: unknown): boolean =>
     error.driver === CLAUDE_PROVIDER &&
     error.detail === CLAUDE_QUERY_ENDED_BEFORE_TURN_DETAIL) ||
   (Predicate.hasProperty(error, "cause") && refusedBeforePrompt(error.cause));
+
+const isRejectedHistoryCode = (code: string | null | undefined) =>
+  code === "invalid_encrypted_content" || code === "image_count_exceeded";
 
 // The provider may have acted on a request it never answered, so a retry could duplicate it.
 const OUTCOME_UNKNOWN_TAGS = ["CodexAppServerUnresponsiveError"] as const;
@@ -2529,7 +2535,13 @@ export const layer: Layer.Layer<
             input.threadId,
             previous.id,
             previous.rootNodeId,
-          )).some((item) => isCodexRejectedHistory(item.failure));
+          )).some(
+            ({ failure }) =>
+              isCodexRejectedAudioInput(failure) ||
+              isRejectedHistoryCode(failure.code) ||
+              // Older threads can hold the raw provider response.
+              isRejectedHistoryCode(classifyCodexManagedError(failure.message)?.code),
+          );
         });
         const rejectedHistory = yield* readRejectedHistory;
         const failForPendingWork = loadFromProvider(
