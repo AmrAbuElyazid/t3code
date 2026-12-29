@@ -353,17 +353,6 @@ describe("Regressions: Provider turn startup", () => {
   // Codex keeps a rejected input in its native thread, so every later turn on it fails too.
   it.effect.each([
     {
-      name: "encrypted history",
-      code: "invalid_encrypted_content",
-      message: "Encrypted content could not be verified",
-    },
-    {
-      name: "[#56619] audio input too long",
-      code: "badRequest",
-      message:
-        "The audio input is too long. Please remove or replace the affected audio attachment and try again.",
-    },
-    {
       name: "[#57196] image count limit",
       code: "image_count_exceeded",
       message: "Too many images",
@@ -373,6 +362,17 @@ describe("Regressions: Provider turn startup", () => {
       code: "other",
       message:
         '{"error":{"message":"Exceeded maximum number of images (50) allowed in the request.","type":"invalid_request_error","param":"input","code":null}}',
+    },
+    {
+      name: "encrypted history",
+      code: "invalid_encrypted_content",
+      message: "Encrypted content could not be verified",
+    },
+    {
+      name: "[#56619] audio input too long",
+      code: "badRequest",
+      message:
+        "The audio input is too long. Please remove or replace the affected audio attachment and try again.",
     },
   ])("leaves the native thread after Codex rejects its stored input ($name)", (row) => {
     const thread = Thread.ref("rejected-native-input");
